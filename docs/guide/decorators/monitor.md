@@ -57,3 +57,27 @@ def f(): ...
 `@trace` is outermost so it logs the call before anything else runs;
 `@safe` is innermost so it catches errors closest to the source; `@timed`
 sits between them so it measures the actual work.
+
+That nesting is why, on an exception, `@safe`'s error log comes before the
+other two:
+
+```mermaid
+sequenceDiagram
+    participant C as caller
+    participant T as @trace
+    participant M as @timed
+    participant S as @safe
+    participant F as risky()
+    C->>T: risky()
+    Note over T: DEBUG "calling risky(...)"
+    T->>M: call
+    M->>S: call
+    S->>F: call
+    F-->>S: raises ValueError
+    Note over S: ERROR "Error in risky: boom"
+    S-->>M: re-raises
+    Note over M: DEBUG "risky took ... to execute."
+    M-->>T: re-raises
+    Note over T: DEBUG "risky raised ValueError: boom"
+    T-->>C: ValueError propagates
+```
