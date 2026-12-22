@@ -164,3 +164,7 @@ cython_debug/
 #.idea/
 
 .benchmarks/
+
+# AI agent local config (root only: src/pedros/.agents ships the skill)
+/.agents/
+/.claude/
