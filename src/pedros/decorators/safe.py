@@ -5,7 +5,7 @@ from typing import (
     Any,
     Callable,
     Coroutine,
-    Iterator,
+    Generator,
     Literal,
     ParamSpec,
     Protocol,
@@ -120,7 +120,7 @@ def safe(
         raise ValueError("'default' requires re_raise=False")
     level = normalize_log_level(log_level)
 
-    def around(call: Call) -> Iterator[None]:
+    def around(call: Call) -> Generator[None, None, None]:
         try:
             yield
         except catch as e:

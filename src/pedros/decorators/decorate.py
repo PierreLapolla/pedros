@@ -3,7 +3,7 @@ from __future__ import annotations
 import contextlib
 import inspect
 from dataclasses import dataclass
-from typing import Any, Callable, Iterator
+from typing import Any, Callable, Generator
 
 import wrapt
 
@@ -36,7 +36,8 @@ class Call:
 
 
 def decorate(
-    func: Callable[..., Any] | None, around: Callable[[Call], Iterator[None]]
+    func: Callable[..., Any] | None,
+    around: Callable[[Call], Generator[None, None, None]],
 ) -> Any:
     """
     Build a decorator from a function that yields once, where the call happens.
