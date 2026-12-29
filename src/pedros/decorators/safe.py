@@ -1,26 +1,40 @@
 from __future__ import annotations
 
-import contextlib
-import inspect
+from functools import partial
 from typing import (
     Any,
     Callable,
+    Coroutine,
+    Iterator,
+    Literal,
     ParamSpec,
+    Protocol,
     TypeVar,
     overload,
-    Generator,
-    cast,
 )
 
-import wrapt
-
-from pedros.decorators._utils import callable_name, reject_generators
-from pedros.logger import get_logger, normalize_log_level
+from pedros.decorators._utils import log_from
+from pedros.decorators.decorate import Call, decorate
+from pedros.logger import normalize_log_level
 
 __all__ = ["safe"]
 
 P = ParamSpec("P")
 R = TypeVar("R")
+D = TypeVar("D")
+D_co = TypeVar("D_co", covariant=True)
+
+
+class _SuppressingDecorator(Protocol[D_co]):
+    """Adds the default's type to the return type of the decorated function."""
+
+    @overload
+    def __call__(
+        self, func: Callable[P, Coroutine[Any, Any, R]], /
+    ) -> Callable[P, Coroutine[Any, Any, R | D_co]]: ...
+
+    @overload
+    def __call__(self, func: Callable[P, R], /) -> Callable[P, R | D_co]: ...
 
 
 @overload
@@ -32,10 +46,34 @@ def safe(
     *,
     catch: type[Exception] | tuple[type[Exception], ...] = Exception,
     log_level: str | None = "ERROR",
-    re_raise: bool = True,
+    re_raise: Literal[True] = True,
     on_error: Callable[[Exception], Any] | None = None,
     on_finally: Callable[[], Any] | None = None,
 ) -> Callable[[Callable[P, R]], Callable[P, R]]: ...
+
+
+@overload
+def safe(
+    *,
+    catch: type[Exception] | tuple[type[Exception], ...] = Exception,
+    log_level: str | None = "ERROR",
+    re_raise: bool,
+    on_error: Callable[[Exception], Any] | None = None,
+    on_finally: Callable[[], Any] | None = None,
+    default: None = None,
+) -> _SuppressingDecorator[None]: ...
+
+
+@overload
+def safe(
+    *,
+    catch: type[Exception] | tuple[type[Exception], ...] = Exception,
+    log_level: str | None = "ERROR",
+    re_raise: bool,
+    on_error: Callable[[Exception], Any] | None = None,
+    on_finally: Callable[[], Any] | None = None,
+    default: D,
+) -> _SuppressingDecorator[D]: ...
 
 
 def safe(
@@ -46,6 +84,7 @@ def safe(
     re_raise: bool = True,
     on_error: Callable[[Exception], Any] | None = None,
     on_finally: Callable[[], Any] | None = None,
+    default: Any = None,
 ) -> Any:
     """
     A decorator function for safely executing another function within a context
@@ -68,51 +107,38 @@ def safe(
     :param on_finally: An optional callable to be executed in a `finally` block after
         the function execution, regardless of whether an exception was raised or not.
         It does not accept any parameters. Defaults to None.
+    :param default: The value returned when an exception is suppressed. The same object
+        is returned every time, so avoid mutable values. Requires `re_raise=False`.
+        Defaults to None.
     :return: If `func` is provided, it returns the decorated version of `func`. If
         `func` is None, it returns the decorator to be used with a target function.
     :raises TypeError: If the function is a sync or async generator function.
+    :raises ValueError: If `default` is given while `re_raise` is True.
     """
 
-    def decorator(wrapped_func: Callable[P, Any]) -> Callable[P, Any]:
-        reject_generators(wrapped_func)
-        normalized_level = normalize_log_level(log_level)
+    if default is not None and re_raise:
+        raise ValueError("'default' requires re_raise=False")
+    level = normalize_log_level(log_level)
 
-        @wrapt.decorator
-        def wrapper(
-            wrapped: Callable[P, Any],
-            instance: Any,
-            args: tuple[Any, ...],
-            kwargs: dict[str, Any],
-        ) -> Any:
-            @contextlib.contextmanager
-            def _execute() -> Generator[None, None, None]:
-                try:
-                    yield
-                except catch as e:
-                    if normalized_level is not None:
-                        log_msg = f"Error in {callable_name(wrapped)}: {str(e)}"
-                        get_logger().log(normalized_level, log_msg, exc_info=True)
+    def around(call: Call) -> Iterator[None]:
+        try:
+            yield
+        except catch as e:
+            log_from(
+                call.func,
+                level,
+                partial("Error in {}: {}".format, call.name, e),
+                exc_info=(type(e), e, e.__traceback__),
+            )
 
-                    if on_error:
-                        on_error(e)
+            if on_error:
+                on_error(e)
 
-                    if re_raise:
-                        raise
-                finally:
-                    if on_finally:
-                        on_finally()
+            if re_raise:
+                raise
+            call.result = default
+        finally:
+            if on_finally:
+                on_finally()
 
-            if inspect.iscoroutinefunction(wrapped):
-
-                async def _async_call() -> Any:
-                    with _execute():
-                        return await wrapped(*args, **kwargs)
-
-                return _async_call()
-
-            with _execute():
-                return wrapped(*args, **kwargs)
-
-        return cast(Callable[P, Any], wrapper(wrapped_func))
-
-    return decorator(func) if func is not None else decorator
+    return decorate(func, around)

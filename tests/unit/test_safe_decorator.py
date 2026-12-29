@@ -228,3 +228,33 @@ def test_safe_callable_without_name():
 
     with pytest.raises(ValueError, match="invalid literal"):
         safe(functools.partial(int, "x"))()
+
+
+@pytest.mark.asyncio
+async def test_safe_default():
+    @safe(re_raise=False, default=0)
+    def parse(text):
+        return int(text)
+
+    @safe(re_raise=False, default=0)
+    async def parse_async(text):
+        return int(text)
+
+    assert (parse("3"), parse("x")) == (3, 0)
+    assert (await parse_async("3"), await parse_async("x")) == (3, 0)
+
+
+def test_safe_default_requires_suppressing():
+    with pytest.raises(ValueError, match="re_raise=False"):
+        safe(default=0)
+
+
+def test_safe_log_includes_traceback(caplog):
+    @safe(re_raise=False)
+    def fail():
+        raise ValueError("boom")
+
+    with caplog.at_level("ERROR", logger="pedros"):
+        fail()
+
+    assert "Traceback" in caplog.text

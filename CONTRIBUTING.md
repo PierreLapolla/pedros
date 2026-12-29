@@ -42,7 +42,5 @@ flat, hand-maintained list of every public signature. Keep new pages in
 whichever bucket matches; don't blend tutorial prose into a guide page or
 vice versa.
 
-Writing a new decorator with the same sync/async-safe shape as `@timed`,
-`@safe`, and `@trace`? Start from
-`docs/guide/decorators/universal-decorator.md` — it's the annotated
-skeleton, not part of the public API, so it's excluded from the site nav.
+Writing a new decorator? Build it on `decorate`, like `@timed`, `@safe`, and
+`@trace`: see `docs/guide/decorators/custom.md`.

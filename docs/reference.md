@@ -25,6 +25,12 @@ edge cases, and runnable examples, follow the link into the Guide.
 
 [Guide](guide/decorators/monitor.md)
 
+::: pedros.decorate
+
+[Guide](guide/decorators/custom.md)
+
+::: pedros.Call
+
 ## Logging
 
 ::: pedros.setup_logging

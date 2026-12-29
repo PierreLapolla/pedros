@@ -2,22 +2,12 @@ from __future__ import annotations
 
 import contextlib
 from datetime import timedelta
-import inspect
 from time import perf_counter
-from typing import (
-    Any,
-    Callable,
-    ParamSpec,
-    TypeVar,
-    overload,
-    Generator,
-    cast,
-)
+from typing import Any, Callable, ContextManager, Iterator, ParamSpec, TypeVar, overload
 
-import wrapt
-
-from pedros.decorators._utils import callable_name, reject_generators
-from pedros.logger import get_logger, normalize_log_level
+from pedros.decorators._utils import log_from
+from pedros.decorators.decorate import Call, decorate
+from pedros.logger import normalize_log_level
 
 __all__ = ["timed"]
 
@@ -57,6 +47,26 @@ def _format_time(seconds: float) -> str:
     return f"{hours:02d}:{minutes:02d}:{secs:02d}"
 
 
+def _timer(
+    name: str, level: int | None, func: Callable[..., Any] | None = None
+) -> Iterator[None]:
+    start_time = perf_counter()
+    try:
+        yield
+    finally:
+        elapsed = perf_counter() - start_time
+        log_from(
+            func,
+            level,
+            lambda: f"{name} took {_format_time(elapsed)} to execute.",
+            stacklevel=4,  # log_from, _timer, contextlib, then the with block
+        )
+
+
+@overload
+def timed(func: str, *, log_level: str | None = "DEBUG") -> ContextManager[None]: ...
+
+
 @overload
 def timed(func: Callable[P, R]) -> Callable[P, R]: ...
 
@@ -68,58 +78,29 @@ def timed(
 
 
 def timed(
-    func: Callable[P, Any] | None = None,
+    func: Callable[P, Any] | str | None = None,
     *,
     log_level: str | None = "DEBUG",
 ) -> Any:
     """
-    A decorator to measure and log the execution time of a function or method. It can
-    be applied to both synchronous and asynchronous functions, and allows customization
-    of the logging level.
+    Measure and log the execution time of a function, method, or block of code. It can
+    decorate both synchronous and asynchronous functions, or be used as a context
+    manager by passing a name: ``with timed("load"):``.
 
-    :param func: The function to be decorated. If not provided, the decorator can be used
-        with additional configuration through keyword arguments.
+    :param func: The function to be decorated, or the name to log for a block of code.
+        If not provided, the decorator can be used with additional configuration
+        through keyword arguments.
     :param log_level: The logging level to use for reporting execution time. Defaults to
         "DEBUG". If set to "NONE" (case insensitive), no logging will occur.
-    :return: A decorated function or an asynchronous coroutine that logs its execution
-        time.
+    :return: The decorated function, or a context manager if a name was given.
     :raises TypeError: If the function is a sync or async generator function.
     """
+    level = normalize_log_level(log_level)
 
-    def decorator(wrapped_func: Callable[P, Any]) -> Callable[P, Any]:
-        reject_generators(wrapped_func)
-        normalized_level = normalize_log_level(log_level)
+    if isinstance(func, str):
+        return contextlib.contextmanager(_timer)(func, level)
 
-        @wrapt.decorator
-        def wrapper(
-            wrapped: Callable[P, Any],
-            instance: Any,
-            args: tuple[Any, ...],
-            kwargs: dict[str, Any],
-        ) -> Any:
-            @contextlib.contextmanager
-            def _execute() -> Generator[None, None, None]:
-                start_time = perf_counter()
-                try:
-                    yield
-                finally:
-                    elapsed = perf_counter() - start_time
+    def around(call: Call) -> Iterator[None]:
+        return _timer(call.name, level, call.func)
 
-                    if normalized_level is not None:
-                        log_msg = f"{callable_name(wrapped)} took {_format_time(elapsed)} to execute."
-                        get_logger().log(normalized_level, log_msg)
-
-            if inspect.iscoroutinefunction(wrapped):
-
-                async def _async_call() -> Any:
-                    with _execute():
-                        return await wrapped(*args, **kwargs)
-
-                return _async_call()
-
-            with _execute():
-                return wrapped(*args, **kwargs)
-
-        return cast(Callable[P, Any], wrapper(wrapped_func))
-
-    return decorator(func) if func is not None else decorator
+    return decorate(func, around)
