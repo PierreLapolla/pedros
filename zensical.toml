@@ -74,6 +74,11 @@ toggle.name = "Switch to system preference"
 icon = "fontawesome/brands/github"
 link = "https://github.com/pierrelapolla/pedros"
 
+[[project.extra.social]]
+icon = "simple/pypi"
+link = "https://pypi.org/project/pedros/"
+name = "pedros on PyPI"
+
 # Self-host Google Fonts. Without the include filter, the plugin also
 # downloads ~8 MB of unused third-party scripts referenced in the theme bundle.
 [project.plugins.privacy]
