@@ -45,12 +45,37 @@ risky()
 
 - `log_level`: level used for the call/return/error trace, or `"NONE"` to
   disable tracing entirely (default: `"DEBUG"`)
+- `redact`: names of parameters to log as `***` (default: none)
+- `max_length`: maximum number of characters logged for the positional
+  arguments, the keyword arguments, and the return value, each (default: no
+  limit)
 
 ```python
 @trace(log_level="INFO")
 def process_data():
     return "result"
 ```
+
+## Hiding secrets
+
+`@trace` logs every argument in full. Use `redact` for anything that must
+not reach your logs:
+
+```python
+@trace(redact=["password"])
+def login(user, password): ...
+
+
+login("bob", "hunter2")
+# Logs (DEBUG): "calling login(args=('bob', ***), kwargs={})"
+```
+
+A name that isn't a parameter raises `ValueError`, so a typo can't leak a
+secret. That check is skipped for functions taking `**kwargs`.
+
+!!! warning
+    Only arguments are redacted. Return values and exception messages are
+    logged as they are.
 
 ## Combining with `@safe`
 

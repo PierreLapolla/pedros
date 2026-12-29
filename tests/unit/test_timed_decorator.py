@@ -147,3 +147,25 @@ def test_timed_callable_without_name():
 
     with pytest.raises(ValueError, match="invalid literal"):
         timed(functools.partial(int, "x"))()
+
+
+def test_timed_context_manager(caplog):
+    with caplog.at_level("DEBUG", logger="pedros"):
+        with timed("load"):
+            pass
+
+    (record,) = caplog.records
+    assert record.message.startswith("load took")
+    assert (record.pathname, record.funcName) == (
+        __file__,
+        "test_timed_context_manager",
+    )
+
+
+def test_timed_context_manager_logs_and_propagates_errors(caplog):
+    with caplog.at_level("INFO", logger="pedros"):
+        with pytest.raises(ValueError):
+            with timed("load", log_level="INFO"):
+                raise ValueError
+
+    assert "load took" in caplog.text

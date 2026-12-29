@@ -38,3 +38,13 @@ raised `pedros`'s verbosity, see the
 def process_data():
     return "result"
 ```
+
+## Timing a block
+
+Pass a name to time a block of code instead of a function:
+
+```python
+with timed("load data"):
+    ...
+# Logs (DEBUG): "load data took 1.23 ms to execute."
+```

@@ -28,8 +28,20 @@ risky_operation()  # Logs the error (ERROR level) but doesn't crash
 - `log_level`: level used when logging a caught exception, or `"NONE"` to
   suppress logging entirely (default: `"ERROR"`)
 - `re_raise`: re-raise the exception after handling it (default: `True`)
+- `default`: value returned when an exception is swallowed (default: `None`).
+  Requires `re_raise=False`. The same object is returned every time, so
+  avoid lists and dicts
 - `on_error`: callback invoked with the caught exception
 - `on_finally`: callback invoked in a `finally` block, regardless of outcome
+
+```python
+@safe(re_raise=False, default=0)
+def parse(text: str) -> int:
+    return int(text)
+
+
+parse("abc")  # Logs the error and returns 0
+```
 
 `@safe` always logs through the `pedros` logger, see the
 [logging guide](../logging.md#pedross-own-logging) for how to view or

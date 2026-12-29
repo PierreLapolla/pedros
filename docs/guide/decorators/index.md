@@ -20,8 +20,7 @@ configured (`@timed(...)`):
 Generator functions (sync or async, using `yield`) are not supported:
 decorating one raises `TypeError`.
 
-Writing your own decorator with the same sync/async-safe shape? See
-[the universal decorator template](universal-decorator.md) — it's the
-annotated skeleton `@timed`, `@safe`, and `@trace` are all built from. It's
-not part of the public API, so it's linked here rather than in the main
-nav.
+Logs show the file and line of the decorated function, not of pedros.
+
+To write your own decorator with the same behavior, see
+[Write your own decorator](custom.md).

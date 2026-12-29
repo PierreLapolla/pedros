@@ -14,13 +14,17 @@ Full docs: https://pierrelapolla.github.io/pedros/llms-full.txt
   installed, or none.
 - Decorators work bare or configured, on sync and async functions
   (not generators, which raise `TypeError`):
-  - `@timed`: logs execution time at DEBUG
+  - `@timed`: logs execution time at DEBUG; `with timed("name"):` times a
+    block
   - `@safe`: catches, logs at ERROR, and re-raises by default; pass
-    `re_raise=False` only to swallow errors on purpose
+    `re_raise=False` only to swallow errors on purpose, with
+    `default=...` to choose the returned value
   - `@trace`: logs args, return value, or exception at DEBUG; never
-    suppresses
+    suppresses. Pass `redact=["password"]` for any secret parameter
   - `@monitor`: all three with defaults, no options; stack them individually
     to configure
+- Custom decorators: build them with `decorate(func, around)`, where `around(call)`
+  is a generator that yields once. It handles sync, async and methods.
 - The decorators and `progbar` log through the `pedros` logger, INFO by
   default, so DEBUG output from `@timed`/`@trace` is silent until
   `setup_logging(level=logging.DEBUG)` is called.
