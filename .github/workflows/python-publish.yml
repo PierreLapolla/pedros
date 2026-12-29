@@ -1,15 +1,16 @@
 name: CI & Publish
 
 on:
+  # Every base branch, so stacked pull requests get CI too.
   pull_request:
-    branches: [ master ]
 
   push:
     branches: [ master ]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A push to master publishes: never cancel one that is running.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
