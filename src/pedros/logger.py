@@ -121,7 +121,8 @@ def setup_logging(
 
     target_logger.setLevel(normalized_level)
     target_logger.propagate = propagate
-    _configured = True
+    if logger_name == _LIBRARY_LOGGER_NAME:
+        _configured = True
 
 
 def _auto_configure() -> None:
