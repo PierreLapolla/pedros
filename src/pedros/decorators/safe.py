@@ -15,6 +15,7 @@ from typing import (
 
 import wrapt
 
+from pedros.decorators._utils import callable_name, reject_generators
 from pedros.logger import get_logger, normalize_log_level
 
 __all__ = ["safe"]
@@ -85,9 +86,11 @@ def safe(
         It does not accept any parameters. Defaults to None.
     :return: If `func` is provided, it returns the decorated version of `func`. If
         `func` is None, it returns the decorator to be used with a target function.
+    :raises TypeError: If the function is a sync or async generator function.
     """
 
     def decorator(wrapped_func: Callable[P, Any]) -> Callable[P, Any]:
+        reject_generators(wrapped_func)
         normalized_level = normalize_log_level(log_level)
 
         @wrapt.decorator
@@ -103,7 +106,7 @@ def safe(
                     yield
                 except catch as e:
                     if normalized_level is not None:
-                        log_msg = f"Error in {wrapped.__name__}: {str(e)}"
+                        log_msg = f"Error in {callable_name(wrapped)}: {str(e)}"
                         get_logger().log(normalized_level, log_msg, exc_info=True)
 
                     if on_error:

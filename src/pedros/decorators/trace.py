@@ -13,12 +13,20 @@ from typing import (
 
 import wrapt
 
+from pedros.decorators._utils import callable_name, reject_generators
 from pedros.logger import get_logger, normalize_log_level
 
 __all__ = ["trace"]
 
 P = ParamSpec("P")
 R = TypeVar("R")
+
+
+def _safe_repr(obj: Any) -> str:
+    try:
+        return repr(obj)
+    except Exception:
+        return f"<unprintable {type(obj).__name__} object>"
 
 
 @overload
@@ -56,9 +64,11 @@ def trace(
     :param log_level: The logging level to use for call/return/error traces. Defaults
         to "DEBUG". If set to "NONE" (case insensitive), no logging will occur.
     :return: A decorated function or an asynchronous coroutine that logs its calls.
+    :raises TypeError: If the function is a sync or async generator function.
     """
 
     def decorator(wrapped_func: Callable[P, Any]) -> Callable[P, Any]:
+        reject_generators(wrapped_func)
         normalized_level = normalize_log_level(log_level)
 
         @wrapt.decorator
@@ -68,25 +78,30 @@ def trace(
             args: tuple[Any, ...],
             kwargs: dict[str, Any],
         ) -> Any:
-            def _log_entry() -> None:
+            def _log(message: Callable[[], str]) -> None:
+                # Lazy message: repr() of arguments is wasted work when disabled.
                 if normalized_level is not None:
-                    get_logger().log(
-                        normalized_level,
-                        f"calling {wrapped.__name__}(args={args!r}, kwargs={kwargs!r})",
+                    logger = get_logger()
+                    if logger.isEnabledFor(normalized_level):
+                        logger.log(normalized_level, message())
+
+            def _log_entry() -> None:
+                _log(
+                    lambda: (
+                        f"calling {callable_name(wrapped)}"
+                        f"(args={_safe_repr(args)}, kwargs={_safe_repr(kwargs)})"
                     )
+                )
 
             def _log_result(result: Any) -> None:
-                if normalized_level is not None:
-                    get_logger().log(
-                        normalized_level, f"{wrapped.__name__} returned {result!r}"
-                    )
+                _log(lambda: f"{callable_name(wrapped)} returned {_safe_repr(result)}")
 
             def _log_error(exc: Exception) -> None:
-                if normalized_level is not None:
-                    get_logger().log(
-                        normalized_level,
-                        f"{wrapped.__name__} raised {type(exc).__name__}: {exc}",
+                _log(
+                    lambda: (
+                        f"{callable_name(wrapped)} raised {type(exc).__name__}: {exc}"
                     )
+                )
 
             if inspect.iscoroutinefunction(wrapped):
 

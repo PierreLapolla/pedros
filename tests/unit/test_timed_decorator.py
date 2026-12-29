@@ -1,3 +1,4 @@
+import functools
 from time import sleep
 
 import pytest
@@ -127,3 +128,22 @@ async def test_timed_async_no_args():
 
     assert await success() == "async ok"
     assert success.__name__ == "success"
+
+
+def test_timed_rejects_generator_functions():
+    def gen():
+        yield 1
+
+    async def async_gen():
+        yield 1
+
+    for func in (gen, async_gen, classmethod(gen)):
+        with pytest.raises(TypeError, match="generator functions"):
+            timed(func)
+
+
+def test_timed_callable_without_name():
+    assert timed(functools.partial(int, "3"))() == 3
+
+    with pytest.raises(ValueError, match="invalid literal"):
+        timed(functools.partial(int, "x"))()

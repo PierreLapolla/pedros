@@ -272,3 +272,21 @@ def test_get_logger_does_not_reconfigure_once_already_configured(monkeypatch):
         assert package_logger.level == logging.WARNING
     finally:
         restore()
+
+
+def test_configuring_another_logger_keeps_pedros_auto_configuration(monkeypatch):
+    import pedros.logger as logger_module
+
+    package_logger, restore_package = _reset_logger("pedros")
+    _, restore_other = _reset_logger("other_package")
+    monkeypatch.setattr(logger_module, "_configured", False)
+
+    try:
+        setup_logging("DEBUG", logger_name="other_package")
+        get_logger()
+
+        assert package_logger.level == logging.INFO
+        assert len(package_logger.handlers) == 1
+    finally:
+        restore_other()
+        restore_package()

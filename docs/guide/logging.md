@@ -56,6 +56,14 @@ setup_logging(logger_name="my_package")
 logger = get_logger("my_package")
 ```
 
+This doesn't change `pedros`'s own logs, which keep their own setup. To also
+see the `DEBUG` output of `@timed` and `@trace`, configure both:
+
+```python
+setup_logging("DEBUG", logger_name="my_package")
+setup_logging("DEBUG")  # pedros's own logs
+```
+
 ## pedros's own logging
 
 `@timed`, `@safe`, `@trace`, `@monitor`, and `progbar` all log through the
