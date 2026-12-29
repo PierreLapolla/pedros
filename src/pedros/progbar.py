@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Iterable, Literal, TypeVar, cast
+from typing import Iterable, Literal, TypeVar
 
 from pedros.has_dep import has_dep
 from pedros.logger import get_logger
@@ -11,115 +11,71 @@ ItemType = TypeVar("ItemType")
 Backend = Literal["auto", "rich", "tqdm", "none"]
 
 
-def progbar(
-    iterable: Iterable[ItemType],
-    *args: Any,
-    backend: Backend | str = "auto",
-    **kwargs: Any,
-) -> Iterable[ItemType]:
-    """
-    Displays a progress bar for the provided iterable, using a chosen backend library.
+def _select_backend(requested: str) -> str:
+    if requested not in ("auto", "rich", "tqdm", "none"):
+        get_logger().warning(f"Invalid backend '{requested}'. Falling back to 'auto'.")
+        requested = "auto"
 
-    This function iterates over the elements of the given iterable and optionally displays
-    a progress bar using either the `rich` or `tqdm` libraries. The choice of backend can
-    be explicitly specified, or automatically determined based on the libraries available
-    in the environment. If no supported library is found or the backend is set to "none",
-    no progress bar will be displayed and the original iterable will be returned.
-
-    :param iterable:
-        The iterable whose elements should be iterated over with an optional progress bar.
-    :param args:
-        Positional arguments to pass to the progress bar library.
-    :param backend:
-        The progress bar backend to use. Supported values are:
-        - "auto" (default): Automatically selects a backend based on available libraries.
-        - "rich": Uses the `rich.progress` library, if available.
-        - "tqdm": Uses the `tqdm` library, if available.
-        - "none": Disables the progress bar and returns the original iterable.
-    :param kwargs:
-        Additional keyword arguments to customize the behavior of the progress bar. These
-        are dependent on the backend used:
-        - For `tqdm`, `desc` and other `tqdm`-specific parameters can be provided.
-        - For `rich.progress`, `description` and other `rich`-specific arguments can be used.
-    :return:
-        The input iterable, optionally wrapped with a progress bar based on the selected backend.
-    """
-    logger = get_logger()
-
-    allowed: tuple[Backend, ...] = ("auto", "rich", "tqdm", "none")
-
-    backend_norm = backend.strip().lower() if isinstance(backend, str) else backend
-
-    if backend_norm not in allowed:
-        logger.warning(f"Invalid backend '{backend}'. Falling back to 'auto'.")
-        backend_norm = "auto"
-
-    backend_lit = cast(Backend, backend_norm)
-
-    def _select_backend() -> Backend:
-        if backend_lit == "none":
-            return "none"
-
-        rich_ok = has_dep("rich")
-        tqdm_ok = has_dep("tqdm")
-
-        if backend_lit == "rich":
-            if rich_ok:
-                return "rich"
-            logger.warning(
-                "backend='rich' requested but 'rich' is not installed. Falling back."
-            )
-            return "tqdm" if tqdm_ok else "none"
-
-        if backend_lit == "tqdm":
-            if tqdm_ok:
-                return "tqdm"
-            logger.warning(
-                "backend='tqdm' requested but 'tqdm' is not installed. Falling back."
-            )
-            return "rich" if rich_ok else "none"
-
-        if backend_lit == "auto":
-            if rich_ok:
-                return "rich"
-            if tqdm_ok:
-                return "tqdm"
-
-        logger.warning(
-            "No progress bar library found. Install either 'rich' or 'tqdm'."
-        )
+    if requested == "none":
         return "none"
 
-    def _normalize_kwargs(for_backend: Backend) -> dict[str, Any]:
-        local = dict(kwargs)
+    available = [name for name in ("rich", "tqdm") if has_dep(name)]
+    if requested in available:
+        return requested
 
-        has_description = "description" in local
-        has_desc = "desc" in local
+    if requested != "auto":
+        get_logger().warning(
+            f"backend='{requested}' requested but '{requested}' is not installed. "
+            "Falling back."
+        )
+    elif not available:
+        get_logger().warning(
+            "No progress bar library found. Install either 'rich' or 'tqdm'."
+        )
+    return available[0] if available else "none"
 
-        if for_backend == "tqdm" and has_description and not has_desc:
-            local["desc"] = local.pop("description")
 
-        if for_backend == "rich" and has_desc and not has_description:
-            local["description"] = local.pop("desc")
+def progbar(
+    iterable: Iterable[ItemType],
+    desc: str | None = None,
+    *,
+    total: float | None = None,
+    disable: bool = False,
+    leave: bool = True,
+    backend: Backend | str = "auto",
+) -> Iterable[ItemType]:
+    """
+    Displays a progress bar for the provided iterable, using `rich` or `tqdm`.
 
-        return local
+    Every option works the same with both libraries, so the result does not depend on
+    which one is installed. If neither is, the original iterable is returned.
 
-    chosen = _select_backend()
-
-    if chosen == "none":
-        return iterable
+    :param iterable: The iterable whose elements should be iterated over.
+    :param desc: Text shown next to the bar. Defaults to the backend's own.
+    :param total: Number of expected items. Defaults to `len(iterable)` if it has one.
+    :param disable: Whether to return the original iterable, without a progress bar.
+    :param leave: Whether the bar stays on screen once finished. Defaults to True.
+    :param backend: The library to use:
+        - "auto" (default): `rich` if installed, else `tqdm`, else no bar.
+        - "rich" or "tqdm": that library, or the other one if it is not installed.
+        - "none": no bar, returns the original iterable.
+    :return: The input iterable, wrapped with a progress bar if there is one.
+    """
+    chosen = "none" if disable else _select_backend(backend.strip().lower())
 
     if chosen == "rich":
         from rich.progress import track
 
-        local_kwargs = _normalize_kwargs("rich")
-        return track(iterable, *args, **local_kwargs)
+        return track(
+            iterable,
+            description="Working..." if desc is None else desc,
+            total=total,
+            transient=not leave,
+        )
 
     if chosen == "tqdm":
         from tqdm import tqdm
 
-        local_kwargs = _normalize_kwargs("tqdm")
-        return tqdm(iterable, *args, **local_kwargs)
+        return tqdm(iterable, desc=desc, total=total, leave=leave)
 
-    logger.warning("Something went wrong. Returning the original iterable.")
     return iterable
