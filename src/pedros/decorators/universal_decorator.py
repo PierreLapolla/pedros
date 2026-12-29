@@ -15,6 +15,8 @@ from typing import (
 
 import wrapt
 
+from pedros.decorators._utils import reject_generators
+
 P = ParamSpec("P")
 T = TypeVar("T")
 
@@ -41,6 +43,8 @@ def universal_decorator() -> Callable[
 
 def universal_decorator(func: Callable[P, Any] | None = None) -> Any:
     def decorator(wrapped_func: Callable[P, Any]) -> Callable[P, Any]:
+        reject_generators(wrapped_func)
+
         @wrapt.decorator
         def wrapper(
             wrapped: Callable[P, Any],

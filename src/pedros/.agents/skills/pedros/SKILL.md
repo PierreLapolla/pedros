@@ -12,7 +12,8 @@ Full docs: https://pierrelapolla.github.io/pedros/llms-full.txt
 - Progress bars: wrap iterables in `progbar(iterable, desc="...")`. Do not
   import `tqdm` or `rich.progress` directly: `progbar` picks whichever is
   installed, or none.
-- Decorators work bare or configured, on sync and async functions:
+- Decorators work bare or configured, on sync and async functions
+  (not generators, which raise `TypeError`):
   - `@timed`: logs execution time at DEBUG
   - `@safe`: catches, logs at ERROR, and re-raises by default; pass
     `re_raise=False` only to swallow errors on purpose

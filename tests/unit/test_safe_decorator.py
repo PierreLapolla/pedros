@@ -1,3 +1,4 @@
+import functools
 import logging
 from unittest.mock import MagicMock
 
@@ -208,3 +209,22 @@ def test_safe_invalid_log_level():
             raise ValueError("boom")
 
         fail()
+
+
+def test_safe_rejects_generator_functions():
+    def gen():
+        yield 1
+
+    async def async_gen():
+        yield 1
+
+    for func in (gen, async_gen, classmethod(gen)):
+        with pytest.raises(TypeError, match="generator functions"):
+            safe(func)
+
+
+def test_safe_callable_without_name():
+    assert safe(functools.partial(int, "3"))() == 3
+
+    with pytest.raises(ValueError, match="invalid literal"):
+        safe(functools.partial(int, "x"))()

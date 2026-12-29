@@ -17,6 +17,9 @@ configured (`@timed(...)`):
 - [`@monitor`](monitor.md): combines all three above with their defaults,
   no configuration of its own
 
+Generator functions (sync or async, using `yield`) are not supported:
+decorating one raises `TypeError`.
+
 Writing your own decorator with the same sync/async-safe shape? See
 [the universal decorator template](universal-decorator.md) — it's the
 annotated skeleton `@timed`, `@safe`, and `@trace` are all built from. It's

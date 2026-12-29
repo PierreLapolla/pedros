@@ -37,5 +37,6 @@ def monitor(func: Callable[P, Any]) -> Any:
 
     :param func: The function to be decorated.
     :return: The decorated function, wrapped with tracing, timing, and error handling.
+    :raises TypeError: If the function is a sync or async generator function.
     """
     return trace(timed(safe(func)))

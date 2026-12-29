@@ -1,3 +1,4 @@
+import functools
 import pytest
 
 from pedros.decorators.trace import trace
@@ -127,3 +128,56 @@ def test_trace_does_not_suppress_exception():
 
     with pytest.raises(KeyError):
         func()
+
+
+def test_trace_rejects_generator_functions():
+    def gen():
+        yield 1
+
+    async def async_gen():
+        yield 1
+
+    for func in (gen, async_gen, classmethod(gen)):
+        with pytest.raises(TypeError, match="generator functions"):
+            trace(func)
+
+
+def test_trace_callable_without_name():
+    assert trace(functools.partial(int, "3"))() == 3
+
+    with pytest.raises(ValueError, match="invalid literal"):
+        trace(functools.partial(int, "x"))()
+
+
+def test_trace_skips_repr_when_level_disabled(caplog):
+    calls = []
+
+    class Tracked:
+        def __repr__(self):
+            calls.append(self)
+            return "Tracked()"
+
+    @trace(log_level="DEBUG")
+    def func(x):
+        return x
+
+    with caplog.at_level("INFO", logger="pedros"):
+        func(Tracked())
+
+    assert calls == []
+
+
+def test_trace_survives_failing_repr(caplog):
+    class Unprintable:
+        def __repr__(self):
+            raise RuntimeError("repr boom")
+
+    @trace
+    def func(x):
+        return x
+
+    obj = Unprintable()
+    with caplog.at_level("DEBUG", logger="pedros"):
+        assert func(obj) is obj
+
+    assert "func returned <unprintable Unprintable object>" in caplog.text

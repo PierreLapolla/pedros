@@ -1,3 +1,4 @@
+import functools
 import pytest
 
 from pedros.decorators.monitor import monitor
@@ -82,3 +83,22 @@ async def test_monitor_async_method():
 
     obj = MyClass()
     assert await obj.method(5) == 10
+
+
+def test_monitor_rejects_generator_functions():
+    def gen():
+        yield 1
+
+    async def async_gen():
+        yield 1
+
+    for func in (gen, async_gen, classmethod(gen)):
+        with pytest.raises(TypeError, match="generator functions"):
+            monitor(func)
+
+
+def test_monitor_callable_without_name():
+    assert monitor(functools.partial(int, "3"))() == 3
+
+    with pytest.raises(ValueError, match="invalid literal"):
+        monitor(functools.partial(int, "x"))()

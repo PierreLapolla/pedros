@@ -15,6 +15,8 @@ signature is preserved.
 ```python title="src/pedros/decorators/universal_decorator.py"
 def universal_decorator(func: Callable[P, Any] | None = None) -> Any:
     def decorator(wrapped_func: Callable[P, Any]) -> Callable[P, Any]:
+        reject_generators(wrapped_func)
+
         @wrapt.decorator
         def wrapper(
             wrapped: Callable[P, Any],
@@ -78,7 +80,8 @@ always re-raising).
    arguments on the outer function (see `safe`'s `catch`, `log_level`,
    `on_error`, ... for the pattern).
 3. Fill in the hook(s) you need inside `_execute`.
-4. Leave the `inspect.iscoroutinefunction` branch and the
-   `decorator(func) if func is not None else decorator` return alone,
-   that's what makes bare (`@my_decorator`) and configured
-   (`@my_decorator(...)`) usage both work on sync and async functions.
+4. Leave the `reject_generators` call, the `inspect.iscoroutinefunction`
+   branch, and the `decorator(func) if func is not None else decorator`
+   return alone. They reject unsupported generator functions and make bare
+   (`@my_decorator`) and configured (`@my_decorator(...)`) usage both work on
+   sync and async functions.

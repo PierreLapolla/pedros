@@ -17,6 +17,7 @@ from typing import (
 
 import wrapt
 
+from pedros.decorators._utils import callable_name, reject_generators
 from pedros.logger import get_logger, normalize_log_level
 
 __all__ = ["timed"]
@@ -93,9 +94,11 @@ def timed(
         "DEBUG". If set to "NONE" (case insensitive), no logging will occur.
     :return: A decorated function or an asynchronous coroutine that logs its execution
         time.
+    :raises TypeError: If the function is a sync or async generator function.
     """
 
     def decorator(wrapped_func: Callable[P, Any]) -> Callable[P, Any]:
+        reject_generators(wrapped_func)
         normalized_level = normalize_log_level(log_level)
 
         @wrapt.decorator
@@ -114,7 +117,7 @@ def timed(
                     elapsed = perf_counter() - start_time
 
                     if normalized_level is not None:
-                        log_msg = f"{wrapped.__name__} took {_format_time(elapsed)} to execute."
+                        log_msg = f"{callable_name(wrapped)} took {_format_time(elapsed)} to execute."
                         get_logger().log(normalized_level, log_msg)
 
             if inspect.iscoroutinefunction(wrapped):
