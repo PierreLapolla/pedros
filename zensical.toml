@@ -8,7 +8,8 @@ copyright = "Copyright &copy; 2026 Pierre LAPOLLA"
 
 repo_url = "https://github.com/pierrelapolla/pedros"
 repo_name = "pierrelapolla/pedros"
-edit_uri = "edit/dev/docs/"
+# Dedicated branch for edits made from the site, merged to master by PR.
+edit_uri = "edit/docs-edits/docs/"
 
 nav = [
   { "Get Started" = "index.md" },

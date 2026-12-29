@@ -34,6 +34,10 @@ uv run --group lint mypy src
 
 ## Docs structure
 
+"Edit this page" on the docs site opens the page on the `docs-edits` branch.
+Open a pull request from it to `master` to publish the changes, and don't
+delete the branch afterwards: every edit link points to it.
+
 The site follows [Diátaxis](https://diataxis.fr/): **Get Started**
 (`docs/index.md`) is the only tutorial page, **Guide** (`docs/guide/`) is
 how-to content — one page per feature, real code first, options as a bullet
