@@ -1,6 +1,6 @@
 [project]
 name = "pedros"
-version = "0.17.0"
+version = "0.18.0"
 description = "Small utility package for my projects."
 readme = "README.md"
 license = {file = "LICENSE"}
