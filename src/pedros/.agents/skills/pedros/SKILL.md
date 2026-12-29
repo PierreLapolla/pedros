@@ -24,5 +24,4 @@ Full docs: https://pierrelapolla.github.io/pedros/llms-full.txt
 - The decorators and `progbar` log through the `pedros` logger, INFO by
   default, so DEBUG output from `@timed`/`@trace` is silent until
   `setup_logging(level=logging.DEBUG)` is called.
-- Optional dependency checks: `has_dep("rich", ">=13.0")` instead of
-  try/except imports.
+- Optional dependency checks: `has_dep("rich")` instead of try/except imports.
