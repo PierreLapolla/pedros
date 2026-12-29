@@ -6,7 +6,6 @@ import inspect
 from time import perf_counter
 from typing import (
     Any,
-    Awaitable,
     Callable,
     ParamSpec,
     TypeVar,
@@ -63,19 +62,9 @@ def timed(func: Callable[P, R]) -> Callable[P, R]: ...
 
 
 @overload
-def timed(func: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]]: ...
-
-
-@overload
 def timed(
     *, log_level: str | None = "DEBUG"
 ) -> Callable[[Callable[P, R]], Callable[P, R]]: ...
-
-
-@overload
-def timed(
-    *, log_level: str | None = "DEBUG"
-) -> Callable[[Callable[P, Awaitable[R]]], Callable[P, Awaitable[R]]]: ...
 
 
 def timed(

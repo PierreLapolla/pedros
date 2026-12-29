@@ -4,7 +4,6 @@ import contextlib
 import inspect
 from typing import (
     Any,
-    Awaitable,
     Callable,
     ParamSpec,
     TypeVar,
@@ -29,10 +28,6 @@ def safe(func: Callable[P, R]) -> Callable[P, R]: ...
 
 
 @overload
-def safe(func: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]]: ...
-
-
-@overload
 def safe(
     *,
     catch: type[Exception] | tuple[type[Exception], ...] = Exception,
@@ -41,17 +36,6 @@ def safe(
     on_error: Callable[[Exception], Any] | None = None,
     on_finally: Callable[[], Any] | None = None,
 ) -> Callable[[Callable[P, R]], Callable[P, R]]: ...
-
-
-@overload
-def safe(
-    *,
-    catch: type[Exception] | tuple[type[Exception], ...] = Exception,
-    log_level: str | None = "ERROR",
-    re_raise: bool = True,
-    on_error: Callable[[Exception], Any] | None = None,
-    on_finally: Callable[[], Any] | None = None,
-) -> Callable[[Callable[P, Awaitable[R]]], Callable[P, Awaitable[R]]]: ...
 
 
 def safe(

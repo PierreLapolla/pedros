@@ -4,7 +4,6 @@ import contextlib
 import inspect
 from typing import (
     Any,
-    Awaitable,
     Callable,
     Generator,
     ParamSpec,
@@ -26,19 +25,7 @@ def universal_decorator(func: Callable[P, T]) -> Callable[P, T]: ...
 
 
 @overload
-def universal_decorator(
-    func: Callable[P, Awaitable[T]],
-) -> Callable[P, Awaitable[T]]: ...
-
-
-@overload
 def universal_decorator() -> Callable[[Callable[P, T]], Callable[P, T]]: ...
-
-
-@overload
-def universal_decorator() -> Callable[
-    [Callable[P, Awaitable[T]]], Callable[P, Awaitable[T]]
-]: ...
 
 
 def universal_decorator(func: Callable[P, Any] | None = None) -> Any:
