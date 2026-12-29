@@ -1,6 +1,6 @@
 [project]
 name = "pedros"
-version = "0.18.0"
+version = "0.18.1"
 description = "Small utility package for my projects."
 readme = "README.md"
 license = {file = "LICENSE"}
@@ -19,6 +19,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Typing :: Typed",
 ]
@@ -36,6 +37,9 @@ Documentation = "https://pierrelapolla.github.io/pedros/"
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+[tool.hatch.build.targets.sdist]
+exclude = ["/.idea"]
+
 [dependency-groups]
 dev = [
     "pre-commit>=3.7.1",
@@ -51,11 +55,16 @@ docs = [
     "mkdocstrings-python>=2.0.0",
     "zensical>=0.1.7",
 ]
+lint = [
+    "mypy>=2.5.0",
+    "types-tqdm>=4.70.0.20261227",
+]
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-addopts = "-ra -q --cov=. --cov-report=html"
-testpaths = ["tests"]
+addopts = "-ra -q --cov=src --cov-report=html"
+# Benchmarks are opt-in: uv run pytest tests/performance
+testpaths = ["tests/unit", "tests/integration", "tests/property_based"]
 pythonpath = ["src"]
 
 [tool.uv.dependency-groups]

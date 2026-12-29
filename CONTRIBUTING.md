@@ -17,14 +17,19 @@ Contributions are welcome! To set up a dev environment:
    ```bash
    uv run pytest
    ```
+   Benchmarks are opt-in:
+   ```bash
+   uv run pytest tests/performance
+   ```
 5. Preview the docs locally:
    ```bash
    uv run --group docs zensical serve
    ```
 
-Before opening a pull request, run the hooks against the full tree:
+Before opening a pull request, run the hooks and the type checker, as CI does:
 ```bash
 uv run pre-commit run --all-files
+uv run --group lint mypy src
 ```
 
 ## Docs structure
