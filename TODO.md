@@ -6,11 +6,8 @@ Ideas from the 0.17.0 package review, not started.
 
 - [ ] Log records point to pedros files (`timed.py`), not the user's function: add its module and qualified name.
 - [ ] `progbar`: define options that work on every backend (`desc`, `total`, `disable`). Today `leave=False` works with tqdm but raises `TypeError` with rich.
-- [ ] Types: `@safe(re_raise=False)` can return `None` but keeps the original return type. mypy also reports 4 unreachable overloads.
-- [ ] CI: run ruff and mypy.
-- [ ] Tests: check which backend `progbar` uses, measure coverage with `--cov=src`, make benchmarks opt-in.
-- [ ] Packaging: exclude `.idea/` from the sdist.
-- [ ] Release: git tags (they stop at `v0.1.2`), changelog, Python 3.14 classifier.
+- [ ] Types: `@safe(re_raise=False)` can return `None` but keeps the original return type.
+- [ ] Tests: check which backend `progbar` uses.
 - [ ] new way to write new decorators, universal_decorator only here as template and would love a better way
 
 ## Add

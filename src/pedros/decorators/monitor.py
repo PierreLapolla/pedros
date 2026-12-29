@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Awaitable, Callable, ParamSpec, TypeVar, overload
+from typing import Callable, ParamSpec, TypeVar
 
 from pedros.decorators.safe import safe
 from pedros.decorators.timed import timed
@@ -12,15 +12,7 @@ P = ParamSpec("P")
 R = TypeVar("R")
 
 
-@overload
-def monitor(func: Callable[P, R]) -> Callable[P, R]: ...
-
-
-@overload
-def monitor(func: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]]: ...
-
-
-def monitor(func: Callable[P, Any]) -> Any:
+def monitor(func: Callable[P, R]) -> Callable[P, R]:
     """
     A decorator that combines `@trace`, `@timed`, and `@safe` with their default
     settings, with no configuration of its own. Logs the call and return value,
