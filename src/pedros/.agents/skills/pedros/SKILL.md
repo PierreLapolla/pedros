@@ -11,7 +11,8 @@ Full docs: https://pierrelapolla.github.io/pedros/llms-full.txt
   startup, then `get_logger("my_package")`. It never touches root logging.
 - Progress bars: wrap iterables in `progbar(iterable, desc="...")`. Do not
   import `tqdm` or `rich.progress` directly: `progbar` picks whichever is
-  installed, or none.
+  installed, or none. Its only options are `desc`, `total`, `disable`,
+  `leave`, and `backend`.
 - Decorators work bare or configured, on sync and async functions
   (not generators, which raise `TypeError`):
   - `@timed`: logs execution time at DEBUG; `with timed("name"):` times a

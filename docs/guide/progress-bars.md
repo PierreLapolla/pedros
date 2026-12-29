@@ -38,16 +38,23 @@ for _ in progbar(range(10), backend="none"):
 If an explicitly requested backend isn't installed, `progbar` logs a warning
 and falls back to whichever backend is available (or none).
 
-## Keyword arguments
+## Options
 
-Extra `*args`/`**kwargs` are forwarded to the underlying backend. `desc` and
-`description` are interchangeable, `progbar` normalizes whichever one you
-pass to the name the chosen backend expects:
+These work the same with both backends:
+
+- `desc`: text shown next to the bar
+- `total`: number of expected items, for iterables without a length such as
+  generators
+- `disable`: return the original iterable, without a bar (default: `False`)
+- `leave`: keep the bar on screen once finished (default: `True`)
 
 ```python
-progbar(range(10), desc="Processing")       # works with tqdm
-progbar(range(10), description="Processing")  # works with rich
+progbar(read_lines(), desc="Reading", total=1000, leave=False)
 ```
+
+Any other option raises `TypeError`, so your code never depends on which
+library is installed. If you need backend-specific options, use `rich` or
+`tqdm` directly.
 
 ## Installing a backend
 
