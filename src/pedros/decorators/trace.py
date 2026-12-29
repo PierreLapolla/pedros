@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import inspect
 from functools import partial
-from typing import Any, Callable, Iterable, Iterator, ParamSpec, TypeVar, overload
+from typing import Any, Callable, Iterable, Generator, ParamSpec, TypeVar, overload
 
 import wrapt
 
@@ -127,7 +127,7 @@ def trace(
     level = normalize_log_level(log_level)
     redacted = frozenset([redact] if isinstance(redact, str) else redact)
 
-    def around(call: Call) -> Iterator[None]:
+    def around(call: Call) -> Generator[None, None, None]:
         def entry() -> str:
             args, kwargs = call.args, call.kwargs
             if redacted:

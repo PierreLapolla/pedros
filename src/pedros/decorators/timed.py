@@ -3,7 +3,15 @@ from __future__ import annotations
 import contextlib
 from datetime import timedelta
 from time import perf_counter
-from typing import Any, Callable, ContextManager, Iterator, ParamSpec, TypeVar, overload
+from typing import (
+    Any,
+    Callable,
+    ContextManager,
+    Generator,
+    ParamSpec,
+    TypeVar,
+    overload,
+)
 
 from pedros.decorators._utils import log_from
 from pedros.decorators.decorate import Call, decorate
@@ -49,7 +57,7 @@ def _format_time(seconds: float) -> str:
 
 def _timer(
     name: str, level: int | None, func: Callable[..., Any] | None = None
-) -> Iterator[None]:
+) -> Generator[None, None, None]:
     start_time = perf_counter()
     try:
         yield
@@ -100,7 +108,7 @@ def timed(
     if isinstance(func, str):
         return contextlib.contextmanager(_timer)(func, level)
 
-    def around(call: Call) -> Iterator[None]:
+    def around(call: Call) -> Generator[None, None, None]:
         return _timer(call.name, level, call.func)
 
     return decorate(func, around)
