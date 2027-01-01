@@ -135,7 +135,19 @@ jobs:
         uses: astral-sh/setup-uv@v6
 
       - name: Publish to PyPI
-        run: uv publish --check-url https://pypi.org/simple
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sdist=$(basename dist/pedros-*.tar.gz .tar.gz)
+          tag="v${sdist#pedros-}"
+          # Without a version bump, the sdist can still differ (docs, config) and
+          # PyPI would reject it.
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "$tag is already released, nothing to publish"
+            exit 0
+          fi
+          uv publish --check-url https://pypi.org/simple
 
   release:
     needs: [ publish ]
