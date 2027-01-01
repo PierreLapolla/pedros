@@ -89,6 +89,9 @@ assets_include = ["fonts.googleapis.com/*", "fonts.gstatic.com/*"]
 [project.plugins.git-revision-date-localized]
 enable_creation_date = true
 
+# Describe each page by its first paragraph, for search results and previews.
+[project.plugins.meta-descriptions]
+
 # API reference rendered from docstrings (Sphinx/reST style).
 [project.plugins.mkdocstrings.handlers.python]
 paths = ["src"]

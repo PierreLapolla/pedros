@@ -1,5 +1,6 @@
 ---
 icon: lucide/bot
+description: Give coding assistants the pedros docs through llms.txt, or install the bundled agent skill.
 ---
 
 # Using pedros with AI
